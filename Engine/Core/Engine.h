@@ -11,6 +11,7 @@
 #include "Renderer/VertexArray.h"
 #include "Core/TimeStep.h"
 #include "Renderer/RenderInitializator.h"
+#include "AudioEngine.h"
 
 #include "Window.h"
 

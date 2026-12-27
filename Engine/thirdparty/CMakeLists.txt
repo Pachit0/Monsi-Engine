@@ -86,6 +86,9 @@ set(USE_SSE4_2 ON CACHE BOOL "" FORCE)
 
 add_subdirectory(JoltPhysics/Build)
 
+# SoLoud
+add_subdirectory(SoLoud)
+
 if(MSVC)
     set_target_properties(Jolt PROPERTIES
         MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL"

@@ -10,6 +10,7 @@
 #include "Entity.h"
 #include "RenderInitializator.h"
 #include "ShadowMap.h"
+#include "AudioEngine.h"
 
 namespace Monsi {
 
@@ -161,6 +162,50 @@ namespace Monsi {
 				break;
 			}
 		}
+
+		auto audioView = m_Registry.view<AudioClipComponent>();
+		for (auto entity : audioView)
+		{
+			auto& comp = audioView.get<AudioClipComponent>(entity);
+			if (!comp.Clip) continue;
+
+			if (comp.Settings.Play && !comp.WasPlaying)
+			{
+				comp.ActiveHandle = AudioEngine::PlaySound2D(
+					comp.Clip,
+					comp.Settings.Volume,
+					comp.Settings.Pan,
+					comp.Settings.RelativePlaySpeed,
+					comp.Settings.Loop
+				);
+				comp.WasPlaying = true;
+			} else if (!comp.Settings.Play && comp.WasPlaying)
+			{
+				AudioEngine::Stop(comp.ActiveHandle);
+				comp.ActiveHandle = 0;
+				comp.WasPlaying = false;
+			}
+
+			if (comp.WasPlaying)
+			{
+				if (!AudioEngine::IsPlaying(comp.ActiveHandle))
+				{
+					comp.Settings.Play = false;
+					comp.Settings.Paused = false;
+					comp.WasPlaying = false;
+					comp.ActiveHandle = 0;
+				}
+				else
+				{
+					AudioEngine::SetPaused(comp.ActiveHandle, comp.Settings.Paused);
+					AudioEngine::SetVolume(comp.ActiveHandle, comp.Settings.Volume);
+					AudioEngine::SetPan(comp.ActiveHandle, comp.Settings.Pan);
+					AudioEngine::SetRelativePlaySpeed(comp.ActiveHandle, comp.Settings.RelativePlaySpeed);
+					AudioEngine::SetLooping(comp.ActiveHandle, comp.Settings.Loop);
+				}
+			}
+		}
+
 
 		if (!mainCamera) return;
 
@@ -427,6 +472,9 @@ namespace Monsi {
 
 	template<>
 	void Scene::OnAddComponent<SkyBoxComponent>(Entity entity, SkyBoxComponent& component) {}
+
+	template<>
+	void Scene::OnAddComponent<AudioClipComponent>(Entity entity, AudioClipComponent& component) {}
 
 	template<>
 	void Scene::OnAddComponent<ShadowMapComponent>(Entity entity, ShadowMapComponent& component) {

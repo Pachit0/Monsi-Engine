@@ -16,6 +16,7 @@
 #include "PlatformUtilities.h"
 #include "Engine.h"
 #include "Renderer3D.h"
+#include "AudioClip.h"
 
 namespace Monsi {
 
@@ -267,6 +268,7 @@ namespace Monsi {
 
 		static bool openModelSettingsModal = false;
 		static bool openAnimatedModelSettingsModal = false;
+		static bool openAudioClipSettingsModal = false;
 		static Monsi::ModelImportSettings pendingSettings;
 
 		if (m_Selected) {
@@ -282,6 +284,11 @@ namespace Monsi {
 							}
 							ImGui::CloseCurrentPopup();
 						}
+					}
+
+					if (ImGui::MenuItem("Audio Clip")) {
+						openAudioClipSettingsModal = true;
+						ImGui::CloseCurrentPopup();
 					}
 
 					if (RenderSystem::GetActiveType() == RenderTypeEnum::Renderer2D) {
@@ -438,6 +445,33 @@ namespace Monsi {
 			if (openAnimatedModelSettingsModal) {
 				ImGui::OpenPopup("Animated Model Import Settings");
 				openAnimatedModelSettingsModal = false;
+			}
+
+			if (openAudioClipSettingsModal) {
+				ImGui::OpenPopup("Audio Clip Settings");
+				openAudioClipSettingsModal = false;
+			}
+
+			if (ImGui::BeginPopupModal("Audio Clip Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+				ImGui::Text("Configure Audio Clip Settings:");
+				ImGui::Separator();
+
+				if (ImGui::Button("Browse & Import", ImVec2(130, 0))) {
+					std::string path = FileDialogs::OpenFile("AudioClip (*.wav)\0*.wav\0");
+					if (!path.empty()) {
+						auto audio = CreateReference<AudioClip>(path);
+						m_Selected.AddComponent<AudioClipComponent>(audio, path);
+					}
+					ImGui::CloseCurrentPopup();
+				}
+
+				ImGui::SameLine();
+
+				if (ImGui::Button("Cancel", ImVec2(100, 0))) {
+					ImGui::CloseCurrentPopup();
+				}
+
+				ImGui::EndPopup();
 			}
 
 			if (ImGui::BeginPopupModal("Model Import Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -884,6 +918,81 @@ namespace Monsi {
 				ImGui::TextDisabled("(script type has no exposed properties)");
 			}
 			});
+
+			DrawComponent<AudioClipComponent>("Audio Clip", entity, [this, entity](auto& component) {
+				std::string fileLabel = "None";
+				if (!component.FilePath.empty()) {
+					size_t lastSlash = component.FilePath.find_last_of("/\\");
+					fileLabel = (lastSlash == std::string::npos) ? component.FilePath : component.FilePath.substr(lastSlash + 1);
+				}
+
+				ImGui::Text("Clip: %s", fileLabel.c_str());
+				if (!component.FilePath.empty() && ImGui::IsItemHovered()) {
+					ImGui::SetTooltip("%s", component.FilePath.c_str());
+				}
+
+				if (ImGui::Button("Load Audio...")) {
+					std::string path = FileDialogs::OpenFile("AudioClip (*.wav)\0*.wav\0");
+					if (!path.empty()) {
+						if (component.ActiveHandle != 0) {
+							AudioEngine::Stop(component.ActiveHandle);
+							component.ActiveHandle = 0;
+						}
+
+						component.WasPlaying = false;
+						component.Settings.Play = false;
+						component.Settings.Paused = false;
+						component.FilePath = path;
+						component.Clip = CreateReference<AudioClip>(path);
+					}
+				}
+
+				ImGui::Separator();
+
+				ImGui::DragFloat("Volume", &component.Settings.Volume, 0.01f, 0.0f, 1.0f, "%.2f");
+				ImGui::DragFloat("Pan", &component.Settings.Pan, 0.01f, -1.0f, 1.0f, "%.2f");
+				ImGui::DragFloat("Speed", &component.Settings.RelativePlaySpeed, 0.01f, 0.01f, 5.0f, "%.2f");
+
+				if (ImGui::Checkbox("Loop", &component.Settings.Loop)) {
+					if (component.ActiveHandle != 0) {
+						AudioEngine::SetLooping(component.ActiveHandle, component.Settings.Loop);
+					}
+				}
+
+				ImGui::Separator();
+
+				bool hasValidClip = component.Clip && component.Clip->IsValid();
+				if (!hasValidClip) {
+					ImGui::BeginDisabled();
+				}
+
+				if (!component.Settings.Play) {
+					if (ImGui::Button("Play", ImVec2(80, 0))) {
+						component.Settings.Play = true;
+						component.Settings.Paused = false;
+					}
+				}
+				else {
+					if (ImGui::Button("Stop", ImVec2(80, 0))) {
+						component.Settings.Play = false;
+						component.Settings.Paused = false;
+					}
+
+					ImGui::SameLine();
+
+					if (ImGui::Button(component.Settings.Paused ? "Resume" : "Pause", ImVec2(80, 0))) {
+						component.Settings.Paused = !component.Settings.Paused;
+						if (component.ActiveHandle != 0) {
+							AudioEngine::SetPaused(component.ActiveHandle, component.Settings.Paused);
+						}
+					}
+				}
+
+				if (!hasValidClip) {
+					ImGui::EndDisabled();
+				}
+				});
+
 
 		DrawComponent<CameraComponent>("Camera", entity, [this, entity](auto& component) {
 			const char* projectionType[] = { "Orthographic", "Perspective" };

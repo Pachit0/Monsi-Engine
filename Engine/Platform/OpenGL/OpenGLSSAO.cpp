@@ -41,7 +41,8 @@ namespace Monsi {
 	void OpenGLSSAO::GenerateKernelAndNoise()
 	{
 		std::uniform_real_distribution<float> randomFloats(0.0f, 1.0f);
-		std::default_random_engine generator;
+		std::random_device rd;
+		std::default_random_engine generator(rd());
 
 		m_SSAOKernel.clear();
 		for (int i = 0; i < m_Settings.KernelSize; ++i)
@@ -66,6 +67,7 @@ namespace Monsi {
 
 		if (m_NoiseTexture) {
 			glDeleteTextures(1, &m_NoiseTexture);
+			m_NoiseTexture = 0;
 		}
 
 		glCreateTextures(GL_TEXTURE_2D, 1, &m_NoiseTexture);
@@ -160,6 +162,10 @@ namespace Monsi {
 		if (m_SSAOBlurColorBuffer) {
 			glDeleteTextures(1, &m_SSAOBlurColorBuffer);
 			m_SSAOBlurColorBuffer = 0;
+		}
+		if (m_NoiseTexture) {
+			glDeleteTextures(1, &m_NoiseTexture);
+			m_NoiseTexture = 0;
 		}
 	}
 

@@ -47,3 +47,7 @@
 #include "Scripts/CameraControllerScript.h"
 #include "Scripts/CameraFollowScript.h"
 #include "Scripts/PlayerControllerScript.h"
+
+//  Audio
+#include "Audio/AudioEngine.h"
+#include "Audio/AudioClip.h"

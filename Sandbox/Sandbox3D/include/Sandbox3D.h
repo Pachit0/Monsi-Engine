@@ -69,6 +69,7 @@ private:
 
 	Monsi::SceneHierarchyUnit m_Unit;
 	glm::vec3 m_SpherePosition;
+	//Monsi::Reference<Monsi::AudioClip> m_SoundTest;
 
 private:
 	float m_FPS = 0.0f;

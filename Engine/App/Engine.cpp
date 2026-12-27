@@ -25,6 +25,7 @@ namespace Monsi {
         m_Window->SetEventCallbackFn(BIND_EVENT_FN(OnEvent));
 
         Renderer::Init(spec.type);
+        AudioEngine::Init();
 
         m_ImGuiLayer = new ImGuiLayer();
         PushOverlay(m_ImGuiLayer);
@@ -33,6 +34,7 @@ namespace Monsi {
 
     Application::~Application() {
         ENGINE_PROFILER_FUNCTION();
+        AudioEngine::Shutdown();
     }
 
     void Application::OnEvent(Event& event) {

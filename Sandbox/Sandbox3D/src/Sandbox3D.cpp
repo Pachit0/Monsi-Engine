@@ -17,6 +17,8 @@ m_ViewportFocused(false), m_ViewportHovered(false), m_SpherePosition({ -5.0f, 3.
 
 void Sandbox3D::OnLayerAttach()
 {
+
+	//m_SoundTest = Monsi::AudioClip::Create("D:/Licensed models/test.wav");
 	m_Scene = Monsi::CreateReference<Monsi::Scene>();
 
 	Monsi::FrameBufferSpec spec;
@@ -145,6 +147,8 @@ void Sandbox3D::OnLayerAttach()
 
 	m_CameraPerspectiveEntity.AddComponent<Monsi::NativeScriptComponent>().Bind<Monsi::CameraControllerScript>();
 	m_CameraOrthogonalEntity.AddComponent<Monsi::NativeScriptComponent>().Bind<Monsi::CameraControllerScript>();
+
+	//Monsi::AudioHandle handle = Monsi::AudioEngine::PlaySound2D(m_SoundTest, 0.8f, false);
 }
 
 void Sandbox3D::OnLayerUpdate(Monsi::TimeStep timestep)

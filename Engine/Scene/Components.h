@@ -10,6 +10,8 @@
 #include "StaticModel.h"
 #include "AnimatedModel.h"
 #include "ScriptableEntity.h"
+#include "AudioClip.h"
+#include "AudioEngine.h"
 #include "SSAO.h"
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>
@@ -131,8 +133,8 @@ namespace Monsi {
 
 	struct SSAOComponent
 	{
-		SSAOSettings Settings;
 		Reference<SSAO> SSAOInstance;
+		SSAOSettings Settings;
 
 		SSAOComponent() = default;
 		SSAOComponent(const SSAOComponent&) = default;
@@ -158,6 +160,21 @@ namespace Monsi {
 			}
 		}
 	};
+
+	struct AudioClipComponent
+	{
+		Reference<AudioClip> Clip;
+		std::string FilePath;
+		AudioClipSettings Settings;
+
+		AudioHandle ActiveHandle = 0;
+		bool WasPlaying = false;
+
+		AudioClipComponent() = default;
+		AudioClipComponent(const AudioClipComponent&) = default;
+		AudioClipComponent(const Reference<AudioClip>& clip, const std::string& path = "") : Clip(clip), FilePath(path) {}
+	};
+
 
 	struct RelationshipComponent
 	{

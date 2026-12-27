@@ -4,11 +4,13 @@
 #include "Components.h"
 #include "MeshBuilder.h"
 #include "ModelImportSettings.h"
+#include "StaticModel.h"
 #include "Scripts/PlayerControllerScript.h"
 #include "Scripts/CameraControllerScript.h"
 #include "Scripts/CameraFollowScript.h"
 #include <yaml-cpp/yaml.h>
 #include <unordered_map>
+#include <future>
 
 namespace YAML {
 	Emitter& operator<<(Emitter& out, const glm::vec3& v) {
@@ -221,6 +223,31 @@ namespace Monsi {
 		uint64_t TargetID = 0;
 		bool HasTargetID = false;
 	};
+
+	struct PendingStaticModelJob {
+		Entity TargetEntity;
+		std::string AssetPath;
+		ModelImportSettings Settings;
+		size_t JobIndex = 0;
+	};
+
+	struct AsyncModelTask {
+		std::string Key;
+		std::string AssetPath;
+		ModelImportSettings Settings;
+		std::future<LoadedModelCpuData> Future;
+	};
+
+	static std::string BuildModelCacheKey(const std::string& path, const ModelImportSettings& s) {
+		return path + "|" +
+			std::to_string(s.CalcTangentSpace) + "|" +
+			std::to_string(s.FlipUVs) + "|" +
+			std::to_string(s.GenSmoothNormals) + "|" +
+			std::to_string(s.PreTransformVertices) + "|" +
+			std::to_string(s.MakeLeftHanded) + "|" +
+			std::to_string(s.FlipWindingOrder) + "|" +
+			std::to_string(s.CoordinateSystem);
+	}
 
 	static uint64_t EntityToID(entt::entity handle) {
 		return (uint64_t)(uint32_t)handle;
@@ -543,6 +570,10 @@ namespace Monsi {
 		std::unordered_map<uint64_t, entt::entity> idToEntity;
 		std::vector<std::pair<uint64_t, YAML::Node>> relationshipNodes;
 
+		std::vector<AsyncModelTask> asyncModelTasks;
+		std::unordered_map<std::string, size_t> keyToTaskIndex;
+		std::vector<PendingStaticModelJob> pendingModelJobs;
+
 		auto entities = data["Entities"];
 		if (entities) {
 			for (auto entityNode : entities) {
@@ -728,10 +759,31 @@ namespace Monsi {
 				if (modelComponentNode) {
 					std::string assetPath = modelComponentNode["AssetPath"].as<std::string>();
 					ModelImportSettings settings = DeserializeModelSettings(modelComponentNode);
+					std::string key = BuildModelCacheKey(assetPath, settings);
 
-					Reference<Monsi::StaticModel> model = CreateReference<Monsi::StaticModel>(assetPath, settings);
+					size_t jobIndex = 0;
+					auto existingIt = keyToTaskIndex.find(key);
+					if (existingIt != keyToTaskIndex.end()) {
+						jobIndex = existingIt->second;
+					}
+					else {
+						jobIndex = asyncModelTasks.size();
+						keyToTaskIndex[key] = jobIndex;
 
-					auto& mc = deserializedEntity.AddComponent<StaticModelComponent>(model);
+						AsyncModelTask task;
+						task.Key = key;
+						task.AssetPath = assetPath;
+						task.Settings = settings;
+						task.Future = std::async(std::launch::async, StaticModel::ParseModelCpu, assetPath, settings);
+						asyncModelTasks.push_back(std::move(task));
+					}
+
+					pendingModelJobs.push_back(PendingStaticModelJob{
+						deserializedEntity,
+						assetPath,
+						settings,
+						jobIndex
+						});
 				}
 
 				auto animatedModelComponentNode = entityNode["AnimatedModelComponent"];
@@ -863,6 +915,27 @@ namespace Monsi {
 							ENGINE_LOG_ERROR("CameraFollowScript instance was null after Bind");
 						}
 					}
+				}
+			}
+
+			std::vector<Reference<Monsi::StaticModel>> builtModels(asyncModelTasks.size());
+			for (size_t i = 0; i < asyncModelTasks.size(); i++) {
+				LoadedModelCpuData cpuData = asyncModelTasks[i].Future.get();
+				if (!cpuData.Success) {
+					ENGINE_ASSERT(false, "StaticModel load failed!");
+					return false;
+				}
+				builtModels[i] = CreateReference<Monsi::StaticModel>(
+					asyncModelTasks[i].AssetPath,
+					asyncModelTasks[i].Settings,
+					std::move(cpuData)
+				);
+			}
+
+			for (const auto& job : pendingModelJobs) {
+				if (job.JobIndex < builtModels.size() && builtModels[job.JobIndex]) {
+					Entity targetEntity = job.TargetEntity;
+					targetEntity.AddComponent<StaticModelComponent>(builtModels[job.JobIndex]);
 				}
 			}
 

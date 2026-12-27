@@ -23,6 +23,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/ModelLoader/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Physics/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Core/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Audio/*.cpp"
 )
 
 file(GLOB THIRD_PARTY_SOURCES
@@ -41,6 +42,7 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/ModelLoader/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Scripts/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/Physics/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Audio/*.h"
 )
 
 file(GLOB THIRD_PARTY_HEADERS
@@ -65,6 +67,7 @@ target_include_directories(Engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/Renderer
     ${CMAKE_CURRENT_SOURCE_DIR}/Events
     ${CMAKE_CURRENT_SOURCE_DIR}/Physics
+    ${CMAKE_CURRENT_SOURCE_DIR}/Audio
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/entt
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/ImGuizmo/src
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/spdlog/include
@@ -89,6 +92,7 @@ target_link_libraries(Engine
            yaml-cpp::yaml-cpp
            Jolt
            ImGuizmo
+           soloud
 )
 
 if(WIN32)

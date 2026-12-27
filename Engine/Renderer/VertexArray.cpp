@@ -9,7 +9,7 @@ namespace Monsi {
 
 		switch (Renderer::GetRendererAPI()) {
 		case RendererAPI::API::None: ENGINE_ASSERT(false, "RendererAPI::None!"); return nullptr;
-		case RendererAPI::API::OpenGL: return std::make_shared<OpenGLVertexArray>();
+		case RendererAPI::API::OpenGL: return CreateReference<OpenGLVertexArray>();
 		}
 
 		ENGINE_ASSERT(false, "Unknown RendererAPI!");

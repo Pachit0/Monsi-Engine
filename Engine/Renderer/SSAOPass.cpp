@@ -63,10 +63,12 @@ namespace Monsi {
 		const GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
 		const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
 		const GLboolean cullWasEnabled = glIsEnabled(GL_CULL_FACE);
+		const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
 
 		glDisable(GL_DEPTH_TEST);
 		glDisable(GL_BLEND);
 		glDisable(GL_CULL_FACE);
+		glDisable(GL_SCISSOR_TEST);
 
 		ssaoInstance->BindSSAOFramebuffer();
 		RenderCommand::Clear();
@@ -104,6 +106,7 @@ namespace Monsi {
 		if (depthWasEnabled) glEnable(GL_DEPTH_TEST);
 		if (blendWasEnabled) glEnable(GL_BLEND);
 		if (cullWasEnabled)  glEnable(GL_CULL_FACE);
+		if (scissorWasEnabled) glEnable(GL_SCISSOR_TEST);
 
 		glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)previousFramebuffer);
 		glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);

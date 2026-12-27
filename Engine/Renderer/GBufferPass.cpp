@@ -26,6 +26,8 @@ namespace Monsi {
 
 		glGetIntegerv(GL_FRAMEBUFFER_BINDING, &m_PreviousFramebuffer);
 		glGetIntegerv(GL_VIEWPORT, m_PreviousViewport);
+		const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
+		glDisable(GL_SCISSOR_TEST);
 
 		m_ActiveGBuffer->Bind();
 
@@ -34,6 +36,8 @@ namespace Monsi {
 		glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 		RenderCommand::Clear();
 		glClearColor(previousClearColor[0], previousClearColor[1], previousClearColor[2], previousClearColor[3]);
+
+		if (scissorWasEnabled) glEnable(GL_SCISSOR_TEST);
 
 		m_GBufferShader->Bind();
 		m_GBufferShader->setMat4("u_View", m_View);

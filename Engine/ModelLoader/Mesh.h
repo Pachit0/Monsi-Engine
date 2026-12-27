@@ -16,7 +16,7 @@ namespace Monsi {
 		None = 0, Sphere, Grid, Cube, Cylinder, Cone, Torus, Quad
 	};
 
-	#define MAX_BONE_INFLUENCE 4
+#define MAX_BONE_INFLUENCE 4
 
 	struct StaticVertex
 	{
